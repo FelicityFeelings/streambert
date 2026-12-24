@@ -26,13 +26,19 @@ export const downloadHosts = new Set(
   config.DOWNLOAD_ALLOWED_HOSTS.split(",").map(v => v.trim().toLowerCase()).filter(Boolean)
 );
 
+let authorized = [];
 try {
-  const parsedSources = JSON.parse(config.AUTHORIZED_MEDIA_SOURCES);
-  if (!Array.isArray(parsedSources)) throw new Error("must be a JSON array");
-  exportSources = parsedSources;
+  authorized = JSON.parse(config.AUTHORIZED_MEDIA_SOURCES);
+  if (!Array.isArray(authorized)) throw new Error("must be a JSON array");
+  for (const source of authorized) {
+    if (!source || typeof source.id !== "string" || typeof source.urlTemplate !== "string" || !Array.isArray(source.mediaTypes)) {
+      throw new Error("each source needs id, urlTemplate, and mediaTypes");
+    }
+    const sample = source.urlTemplate.replaceAll("{id}", "sample").replaceAll("{season}", "1").replaceAll("{episode}", "1");
+    if (new URL(sample).protocol !== "https:") throw new Error("source templates must use HTTPS");
+  }
 } catch (error) {
-  console.error("AUTHORIZED_MEDIA_SOURCES must be valid JSON:", error.message);
+  console.error("AUTHORIZED_MEDIA_SOURCES is invalid:", error.message);
   process.exit(1);
 }
-let exportSources = [];
-export const authorizedSources = exportSources;
+export const authorizedSources = authorized;
