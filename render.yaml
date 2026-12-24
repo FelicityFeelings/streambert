@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: streambert-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TMDB_API_KEY
+        sync: false
+      - key: TMDB_ACCESS_TOKEN
+        sync: false
+      - key: API_KEY
+        generateValue: true
+      - key: OPENSUBTITLES_API_KEY
+        sync: false
+      - key: OPENSUBTITLES_USER_AGENT
+        value: StreambertAPI v1.0
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: DOWNLOAD_ALLOWED_HOSTS
+        value: ""
+      - key: AUTHORIZED_MEDIA_SOURCES
+        value: "[]"
