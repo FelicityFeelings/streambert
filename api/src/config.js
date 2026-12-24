@@ -5,6 +5,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   API_KEY: z.string().min(24).optional(),
   TMDB_ACCESS_TOKEN: z.string().optional(),
+  TMDB_API_KEY: z.string().optional(),
   OPENSUBTITLES_API_KEY: z.string().optional(),
   OPENSUBTITLES_USER_AGENT: z.string().default("StreambertAPI v1.0"),
   CORS_ORIGINS: z.string().default("*"),
@@ -17,7 +18,6 @@ if (!parsed.success) {
   console.error("Invalid environment configuration:", parsed.error.flatten());
   process.exit(1);
 }
-
 export const config = parsed.data;
 export const corsOrigins = config.CORS_ORIGINS === "*"
   ? "*"
