@@ -38,8 +38,8 @@ All `/v1` routes require `x-api-key` when `API_KEY` is configured.
 | GET | `/v1/tv/:id/seasons/:season` | Season and episode details |
 | GET | `/v1/anime/search?query=...` | AniList anime search |
 | GET | `/v1/anime/:id` | AniList anime details and relations |
-| GET | `/v1/sources` | Configured authorized source list |
-| POST | `/v1/sources/resolve` | Resolve a configured authorized source |
+| GET | `/v1/sources` | List built-in Streambert player adapters |
+| POST | `/v1/sources/resolve` | Generate a provider iframe URL for a movie, TV episode, or anime episode |
 | POST | `/v1/downloads/relay` | Relay a direct file from an allowlisted HTTPS host |
 | GET | `/v1/subtitles/search?query=...` | OpenSubtitles search |
 | POST | `/v1/subtitles/download-link` | Request an OpenSubtitles download link |
@@ -52,23 +52,41 @@ curl -H "x-api-key: $API_KEY" "$BASE_URL/v1/anime/search?query=Frieren"
 curl -H "x-api-key: $API_KEY" "$BASE_URL/v1/subtitles/search?query=Interstellar&languages=en"
 ```
 
-### Authorized source configuration
+### Built-in player sources
 
-Set `AUTHORIZED_MEDIA_SOURCES` to a JSON array. Only configure sources for which you have permission to distribute or link to the media.
+The API includes URL adapters for the same player choices used by Streambert:
 
-```json
-[
-  {
-    "id": "my-licensed-catalog",
-    "name": "My Licensed Catalog",
-    "mediaTypes": ["movie", "tv"],
-    "languages": ["en"],
-    "urlTemplate": "https://media.example.com/watch/{id}?season={season}&episode={episode}"
-  }
-]
+- `vidfast`: TMDB movie and TV episode embeds.
+- `vidrift`: TMDB movie/TV embeds and AniList anime episode embeds.
+- `vidnest`: TMDB movie/TV embeds and AniList anime episode embeds.
+- `vidsrc`: VSEmbed movie and TV episode embeds.
+- `hianime`: opens the anime search site; it is marked `requiresSearch: true` because it does not use the same simple TMDB/AniList iframe URL pattern.
+
+Resolve a movie:
+
+```sh
+curl -X POST "$BASE_URL/v1/sources/resolve" \
+  -H "x-api-key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"sourceId":"vidrift","mediaType":"movie","id":"27205"}'
 ```
 
-The API intentionally does not scrape or reverse-engineer third-party streaming sites. The download relay is restricted to HTTPS hostnames explicitly listed in `DOWNLOAD_ALLOWED_HOSTS`; it is not an arbitrary URL proxy.
+Resolve a TV episode:
+
+```sh
+curl -X POST "$BASE_URL/v1/sources/resolve" \
+  -H "x-api-key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"sourceId":"vidfast","mediaType":"tv","id":"1399","season":1,"episode":1}'
+```
+
+Resolve an anime episode (AniList ID):
+
+```sh
+curl -X POST "$BASE_URL/v1/sources/resolve" \
+  -H "x-api-key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"sourceId":"vidnest","mediaType":"anime","id":"16498","episode":1,"language":"sub"}'
+```
+
+These endpoints generate iframe URLs only. They do not extract raw stream manifests, bypass provider controls, or guarantee a provider will have playable content. The API does not scrape or reverse-engineer provider internals. The download relay remains restricted to HTTPS hosts explicitly listed in `DOWNLOAD_ALLOWED_HOSTS`; it is not an arbitrary URL proxy.
 
 ## Security notes
 
