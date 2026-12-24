@@ -2,7 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { tmdb } from "./providers/tmdb.js";
 import { animeDetails, searchAnime } from "./providers/anilist.js";
-import { config, authorizedSources, downloadHosts } from "./config.js";
+import { config, downloadHosts } from "./config.js";
+import { listSources, resolveSource } from "./providers/sources.js";
 import { asyncRoute } from "./middleware.js";
 
 export const router = Router();
@@ -58,35 +59,26 @@ router.get("/anime/:id", asyncRoute(async (req, res) => {
   res.json(result);
 }));
 
-// Only sources explicitly configured by the API operator are exposed.
-// This deliberately does not scrape, reverse-engineer, or proxy third-party streaming sites.
+// Built-in Streambert player adapters generate provider iframe URLs only.
 router.get("/sources", (_req, res) => {
-  res.json({ sources: authorizedSources.map(({ id, name, mediaTypes, languages }) => ({ id, name, mediaTypes, languages })) });
+  res.json({ sources: listSources() });
 });
 
 router.post("/sources/resolve", (req, res) => {
   const schema = z.object({
-    sourceId: z.string().min(1),
+    sourceId: z.enum(["vidfast", "vidrift", "vidnest", "vidsrc", "hianime"]),
     mediaType: z.enum(["movie", "tv", "anime"]),
-    externalId: z.string().min(1).max(100),
+    id: z.string().trim().min(1).max(100),
     season: z.number().int().positive().optional(),
-    episode: z.number().int().positive().optional()
+    episode: z.number().int().positive().optional(),
+    language: z.enum(["sub", "dub"]).default("sub")
   });
   const input = schema.parse(req.body);
-  const source = authorizedSources.find(s => s.id === input.sourceId);
-  if (!source || !source.mediaTypes?.includes(input.mediaType)) {
-    return res.status(404).json({ error: "source_unavailable" });
-  }
-  const url = source.urlTemplate
-    .replaceAll("{id}", encodeURIComponent(input.externalId))
-    .replaceAll("{season}", String(input.season ?? ""))
-    .replaceAll("{episode}", String(input.episode ?? ""));
-  const parsed = new URL(url);
-  if (parsed.protocol !== "https:") return res.status(400).json({ error: "https_required" });
-  res.json({ source: source.id, url: parsed.toString(), rightsNotice: "Use only with content you are authorized to access." });
+  const result = resolveSource(input);
+  if (!result) return res.status(404).json({ error: "source_unavailable" });
+  res.json(result);
 });
 
-// Direct download relay for explicitly allowlisted hosts. No arbitrary URL fetching.
 router.post("/downloads/relay", asyncRoute(async (req, res) => {
   const input = z.object({ url: z.string().url(), filename: z.string().max(180).optional() }).parse(req.body);
   const target = new URL(input.url);
