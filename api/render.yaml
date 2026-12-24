@@ -3,7 +3,7 @@ services:
     name: streambert-api
     runtime: docker
     dockerfilePath: ./api/Dockerfile
-    dockerContext: .
+    dockerContext: ./api
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
