@@ -18,11 +18,14 @@ router.get("/search", asyncRoute(async (req, res) => {
   res.json({ provider: "tmdb", ...data });
 }));
 
-router.get("/trending/:type?", asyncRoute(async (req, res) => {
+const trendingHandler = asyncRoute(async (req, res) => {
   const type = z.enum(["all", "movie", "tv"]).default("all").parse(req.params.type ?? "all");
   const window = z.enum(["day", "week"]).default("week").parse(req.query.window ?? "week");
   res.json(await tmdb(`/trending/${type}/${window}`, { page: page.parse(req.query.page ?? 1) }));
-}));
+});
+
+router.get("/trending", trendingHandler);
+router.get("/trending/:type", trendingHandler);
 
 router.get("/movies/:id", asyncRoute(async (req, res) => {
   const mediaId = id.parse(req.params.id);
