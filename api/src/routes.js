@@ -106,6 +106,20 @@ router.post("/downloads/relay", asyncRoute(async (req, res) => {
   Readable.fromWeb(upstream.body).pipe(res);
 }));
 
+router.get("/subtitles/formats", asyncRoute(async (_req, res) => {
+  if (!config.OPENSUBTITLES_API_KEY) return res.status(503).json({ error: "subtitles_not_configured" });
+  const response = await fetch("https://api.opensubtitles.com/api/v1/infos/formats", {
+    headers: {
+      "Content-Type": "application/json",
+      "Api-Key": config.OPENSUBTITLES_API_KEY,
+      "User-Agent": config.OPENSUBTITLES_USER_AGENT
+    },
+    signal: AbortSignal.timeout(12_000)
+  });
+  if (!response.ok) throw new Error(`OpenSubtitles returned HTTP ${response.status}`);
+  res.json(await response.json());
+}));
+
 router.get("/subtitles/search", asyncRoute(async (req, res) => {
   if (!config.OPENSUBTITLES_API_KEY) return res.status(503).json({ error: "subtitles_not_configured" });
   const query = z.string().trim().min(1).max(120).parse(req.query.query);
