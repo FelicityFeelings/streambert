@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: Streambert API
+  version: 1.0.0
+  description: Metadata, anime, authorized media-source resolution, allowlisted downloads, and subtitle discovery.
+servers:
+  - url: https://YOUR-RENDER-SERVICE.onrender.com
+security:
+  - ApiKey: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Health check
+      responses:
+        "200":
+          description: Service health
+  /v1/search:
+    get:
+      summary: Search movies and TV
+      parameters:
+        - in: query
+          name: query
+          required: true
+          schema: { type: string }
+        - in: query
+          name: type
+          schema: { type: string, enum: [multi, movie, tv], default: multi }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: TMDB search results }
+  /v1/trending/{type}:
+    get:
+      summary: Trending media
+      parameters:
+        - in: path
+          name: type
+          required: true
+          schema: { type: string, enum: [all, movie, tv] }
+        - in: query
+          name: window
+          schema: { type: string, enum: [day, week] }
+      responses:
+        "200": { description: Trending results }
+  /v1/movies/{id}:
+    get:
+      summary: Movie details, credits, videos, and external IDs
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Movie details }
+  /v1/tv/{id}:
+    get:
+      summary: TV details, credits, and external IDs
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: TV details }
+  /v1/tv/{id}/seasons/{season}:
+    get:
+      summary: Season and episode details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: season
+          required: true
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200": { description: Season details }
+  /v1/anime/search:
+    get:
+      summary: Search anime using AniList
+      parameters:
+        - in: query
+          name: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Anime search results }
+  /v1/anime/{id}:
+    get:
+      summary: AniList anime details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Anime details }
+  /v1/sources:
+    get:
+      summary: List operator-configured authorized media sources
+      responses:
+        "200": { description: Configured sources }
+  /v1/sources/resolve:
+    post:
+      summary: Resolve an authorized source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceId, mediaType, externalId]
+              properties:
+                sourceId: { type: string }
+                mediaType: { type: string, enum: [movie, tv, anime] }
+                externalId: { type: string }
+                season: { type: integer }
+                episode: { type: integer }
+      responses:
+        "200": { description: Resolved playback URL }
+  /v1/downloads/relay:
+    post:
+      summary: Relay a direct download from an allowlisted HTTPS host
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri }
+                filename: { type: string }
+      responses:
+        "200": { description: Download stream }
+        "403": { description: Host not allowlisted }
+  /v1/subtitles/search:
+    get:
+      summary: Search OpenSubtitles
+      parameters:
+        - in: query
+          name: query
+          required: true
+          schema: { type: string }
+        - in: query
+          name: languages
+          schema: { type: string, default: en }
+        - in: query
+          name: imdb_id
+          schema: { type: string }
+        - in: query
+          name: season_number
+          schema: { type: integer }
+        - in: query
+          name: episode_number
+          schema: { type: integer }
+      responses:
+        "200": { description: Subtitle matches }
+  /v1/subtitles/download-link:
+    post:
+      summary: Request an OpenSubtitles download link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileId]
+              properties:
+                fileId: { type: integer }
+      responses:
+        "200": { description: Download link and provider limits }
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
