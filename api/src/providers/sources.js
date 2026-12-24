@@ -6,8 +6,8 @@ const sources = [
     idType: "tmdb",
     build: ({ mediaType, id, season, episode }) =>
       mediaType === "movie"
-        ? `https://player.vidfast.vc/movie/${encodeURIComponent(id)}`
-        : `https://player.vidfast.vc/tv/${encodeURIComponent(id)}/${season}/${episode}`
+        ? `https://vidfast.vc/movie/${encodeURIComponent(id)}`
+        : `https://vidfast.vc/tv/${encodeURIComponent(id)}/${season}/${episode}`
   },
   {
     id: "vidrift",
